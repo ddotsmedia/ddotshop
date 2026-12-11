@@ -4,7 +4,7 @@
     restart: always
     environment:
       POSTGRES_USER: ddotsshop
-      POSTGRES_PASSWORD: ddotsshop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ddotsshop}
       POSTGRES_DB: ddotsshop
     volumes:
       - ddotshop_pgdata:/var/lib/postgresql/data
@@ -37,7 +37,7 @@
     restart: always
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://ddotsshop:ddotsshop@postgres:5432/ddotsshop
+      DATABASE_URL: postgresql://ddotsshop:${POSTGRES_PASSWORD:-ddotsshop}@postgres:5432/ddotsshop
       REDIS_URL: redis://redis:6379
       RUN_MIGRATIONS: "1"
       AUTH_TRUST_HOST: "true"
@@ -64,7 +64,7 @@
     restart: always
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://ddotsshop:ddotsshop@postgres:5432/ddotsshop
+      DATABASE_URL: postgresql://ddotsshop:${POSTGRES_PASSWORD:-ddotsshop}@postgres:5432/ddotsshop
       REDIS_URL: redis://redis:6379
     entrypoint: ["/bin/sh", "-c"]
     command: ["npx tsx workers/index.ts"]
