@@ -67,9 +67,12 @@ jobs:
             fi
             docker rm -f ddotshop-workers-1 2>/dev/null || true
 
-            # Free port if orphaned
-            fuser -k 3050/tcp 2>/dev/null || true
-            sleep 2
+            # Refuse to kill foreign listeners on 3050; abort if still busy
+            if fuser 3050/tcp >/dev/null 2>&1; then
+              echo "Port 3050 held by another process; aborting"
+              fuser -v 3050/tcp || true
+              exit 1
+            fi
 
             # Build new image
             docker compose -f docker-compose.prod.yml build --no-cache app workers
@@ -86,11 +89,19 @@ jobs:
             docker compose -f docker-compose.prod.yml ps
 
             echo "=== Health Check ==="
-            for i in 1 2 3; do
+            HEALTHY=0
+            for i in 1 2 3 4 5; do
               STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3050/api/health)
               echo "Attempt $i: HTTP $STATUS"
-              [ "$STATUS" = "200" ] && break
+              if [ "$STATUS" = "200" ]; then HEALTHY=1; break; fi
               sleep 15
             done
+            if [ "$HEALTHY" != "1" ]; then
+              echo "Health check failed"
+              docker compose -f docker-compose.prod.yml logs --tail=80 app
+              exit 1
+            fi
 
-            curl -s -o /dev/null -w "Site: HTTP %{http_code}\n" https://app.ddotshop.com
+            SITE=$(curl -s -o /dev/null -w "%{http_code}" https://app.ddotshop.com)
+            echo "Site: HTTP $SITE"
+            [ "$SITE" = "200" ] || echo "::warning::Public site returned HTTP $SITE"
