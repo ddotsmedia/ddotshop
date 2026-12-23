@@ -41,5 +41,12 @@ next-env.d.ts
 # prisma generated client
 /lib/generated
 
-# secrets
+# secrets (all .env variants except the names-only template)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
